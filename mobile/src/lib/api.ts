@@ -7,13 +7,13 @@ import type { CalendarEvent, ExtractResponse } from "./types";
 /**
  * Where the Flyr server lives.
  * - Set EXPO_PUBLIC_API_URL in mobile/.env (e.g. your ngrok https address) to use that.
- * - Otherwise we use the computer running `expo start` on port 3000, which only
+ * - Otherwise we use the computer running `expo start` on port 3001, which only
  *   works when the phone and laptop are on the same Wi-Fi and it allows that.
  */
 function apiUrl(): string {
   if (process.env.EXPO_PUBLIC_API_URL) return process.env.EXPO_PUBLIC_API_URL.replace(/\/$/, "");
   const host = Constants.expoConfig?.hostUri?.split(":")[0] ?? "localhost";
-  return `http://${host}:3000`;
+  return `http://${host}:3001`;
 }
 
 /** fetch() against our server, with this phone's device ID and JSON error handling. */

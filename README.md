@@ -44,7 +44,7 @@ photo ──► cleanup ──► Tesseract OCR ──► raw text ──► Gem
 cd server
 npm install
 cp .env.example .env      # then paste your key from https://aistudio.google.com/apikey
-npm run dev               # http://0.0.0.0:3000
+npm run dev               # http://0.0.0.0:3001
                           # first request downloads Tesseract's English model (~10 MB)
 ```
 
@@ -71,7 +71,7 @@ Google only redirects to **HTTPS** addresses, so during development the server n
 brew install ngrok
 ngrok config add-authtoken <token from dashboard.ngrok.com>
 # dashboard.ngrok.com > Domains: claim your free static domain, then:
-ngrok http --url=<your-domain>.ngrok-free.app 3000
+ngrok http --url=<your-domain>.ngrok-free.app 3001
 ```
 
 **2. Google Cloud Console** (console.cloud.google.com, signed in with the Google account you'll test with)

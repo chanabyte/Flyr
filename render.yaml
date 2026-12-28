@@ -1,0 +1,35 @@
+# Render Blueprint: New > Blueprint, pick this repo. See README for the full steps.
+# The persistent disk keeps Google sign-ins (tokens.json) across deploys and restarts.
+# Disks need a paid instance; on the free plan delete the `disk:` block and set
+# plan: free (sign-ins are then lost on every restart/spin-down, and the free
+# instance sleeps after ~15 min idle, so the first request takes ~1 min).
+services:
+  - type: web
+    name: flyr-server
+    runtime: docker
+    rootDir: server
+    dockerfilePath: ./Dockerfile
+    plan: 0.5c-512mb
+    healthCheckPath: /health
+    autoDeploy: true
+    disk:
+      name: flyr-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: DATA_DIR
+        value: /data
+      - key: GEMINI_MODEL
+        value: gemini-3.8-flash
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      # https://<your-service>.onrender.com, no trailing slash
+      - key: PUBLIC_URL
+        sync: false
+      # Encrypts tokens.json at rest (32 random bytes)
+      - key: TOKEN_ENCRYPTION_KEY
+        generateValue: true

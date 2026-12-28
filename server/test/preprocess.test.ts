@@ -6,7 +6,7 @@
 import { after, describe, test } from "node:test";
 import assert from "node:assert/strict";
 import sharp from "sharp";
-import { preprocessForOcr } from "../src/preprocess.ts";
+import { preprocessForOcr } from "../src/preprocess.js";
 
 /** A flyer-like image: text in `fg` on a `bg` background. */
 function flyer(width: number, height: number, fg: string, bg: string, text = "JAZZ NIGHT 7PM") {
@@ -142,7 +142,7 @@ describe("OCR smoke test", { timeout: 120_000 }, () => {
   after(async () => shutdown?.());
 
   test("tesseract reads preprocessed light-on-dark text", async () => {
-    const ocr = await import("../src/ocr.ts");
+    const ocr = await import("../src/ocr.js");
     shutdown = ocr.shutdownOcr;
     const input = await flyer(1600, 600, "#fff", "#202040", "JAZZ NIGHT").png().toBuffer();
     const { text, confidence } = await ocr.readText(await preprocessForOcr(input));

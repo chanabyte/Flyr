@@ -24,7 +24,7 @@ mock.module("@google/genai", {
   },
 });
 
-const { structureEvent } = await import("../src/gemini.ts");
+const { structureEvent } = await import("../src/gemini.js");
 
 /** Records withRetry's backoff delays and skips the actual waiting. */
 const delays: number[] = [];

@@ -18,7 +18,7 @@ process.env.PUBLIC_URL = "https://flyr-test.example.com/";
 
 const store = new Map<string, { tokens: Record<string, unknown>; email?: string }>();
 const storeWrites: string[] = [];
-mock.module("../src/google/tokenStore.ts", {
+mock.module("../src/google/tokenStore.js", {
   namedExports: {
     tokenStore: {
       get: (id: string) => store.get(id),
@@ -38,7 +38,7 @@ mock.module("../src/google/tokenStore.ts", {
 const realTokenFile = new URL("../data/tokens.json", import.meta.url);
 const tokenFileBefore = existsSync(realTokenFile) ? statSync(realTokenFile).mtimeMs : null;
 
-const { googleRouter } = await import("../src/google/routes.ts");
+const { googleRouter } = await import("../src/google/routes.js");
 
 let server: Server;
 let base: string;

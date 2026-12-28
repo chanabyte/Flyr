@@ -9,3 +9,4 @@ dist/
 
 # Saved Google sign-ins (contains refresh tokens)
 server/data/
+.claude/worktrees/

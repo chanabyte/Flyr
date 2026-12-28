@@ -174,8 +174,8 @@ server/Dockerfile, render.yaml   deployment
 ## Checks
 
 ```sh
-cd mobile && npm run typecheck
-cd server && npm run typecheck
+cd mobile && npm run typecheck && npm test
+cd server && npm run typecheck && npm test   # no real Gemini/Google calls
 ```
 
 ## Ideas for later

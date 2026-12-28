@@ -5,6 +5,7 @@ import { Button } from "@/components/Button";
 import { ConflictNotice, useConflicts } from "@/components/ConflictNotice";
 import { DateTimeField } from "@/components/DateTimeField";
 import { eventStore } from "@/lib/eventStore";
+import { history } from "@/lib/history";
 import { googleCalendarUrl } from "@/lib/calendar";
 import {
   ApiError,
@@ -63,6 +64,7 @@ export default function ReviewScreen() {
         if (!ok) return;
       }
       const created = await createCalendarEvent(fromForm(form!));
+      history.recordAdded(eventStore.historyId(), created.htmlLink);
       Alert.alert("Added to your calendar", form!.summary, [
         { text: "View in Calendar", onPress: () => Linking.openURL(created.htmlLink) },
         { text: "Scan another", onPress: () => router.back() },

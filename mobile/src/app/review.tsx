@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Alert, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
 import { Button } from "@/components/Button";
+import { ConflictNotice, useConflicts } from "@/components/ConflictNotice";
 import { DateTimeField } from "@/components/DateTimeField";
 import { eventStore } from "@/lib/eventStore";
 import { googleCalendarUrl } from "@/lib/calendar";
@@ -27,6 +28,9 @@ export default function ReviewScreen() {
   useEffect(() => {
     refreshAuth();
   }, []);
+
+  // Warn (but still allow adding) if the event overlaps something already in the calendar
+  const conflicts = useConflicts(form && fromForm(form), Boolean(auth?.signedIn));
 
   if (!result || !form) {
     return (
@@ -92,6 +96,7 @@ export default function ReviewScreen() {
         </View>
         <DateTimeField label="Starts" value={form.start} dateOnly={form.allDay} onChange={(d) => setForm(moveStart(form, d))} />
         <DateTimeField label="Ends" value={form.end} dateOnly={form.allDay} onChange={(d) => setForm(setEnd(form, d))} />
+        <ConflictNotice conflicts={conflicts} eventDay={form.start} />
       </View>
 
       <Field label="Location" value={form.location} onChange={(v) => update("location", v)} />

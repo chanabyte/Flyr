@@ -1,8 +1,8 @@
 import { Router, type Request } from "express";
 import { cancelSignIn, finishSignIn, googleConfigured, isAppUrl, NotSignedInError, signOut, startSignIn } from "./auth.js";
-import { insertEvent } from "./calendar.js";
+import { BadTimeError, findConflicts, insertEvent } from "./calendar.js";
 import { tokenStore } from "./tokenStore.js";
-import type { CalendarEvent } from "../types.js";
+import type { CalendarEvent, EventDateTime } from "../types.js";
 
 export const googleRouter = Router();
 
@@ -81,6 +81,31 @@ googleRouter.post("/calendar/events", async (req, res) => {
     const e = err as { message?: string; response?: { status?: number; data?: { error?: { message?: string } } } };
     console.error("Calendar insert failed:", e.response?.data?.error?.message ?? e.message);
     res.status(502).json({ error: e.response?.data?.error?.message ?? "Google Calendar rejected the event" });
+  }
+});
+
+/**
+ * Existing events in the user's primary calendar that overlap the given times,
+ * so the review screen can warn about double-booking. Body: { start, end } in
+ * the same shape as events.insert (dateTime + timeZone, or all-day date with an
+ * exclusive end date; add timeZone to all-day dates to get local midnight).
+ */
+googleRouter.post("/calendar/conflicts", async (req, res) => {
+  if (!googleConfigured()) return void res.status(503).json({ error: NOT_CONFIGURED });
+  const deviceId = deviceIdOf(req);
+  if (!deviceId) return void res.status(400).json({ error: "Missing device ID" });
+
+  const { start, end } = (req.body ?? {}) as { start?: EventDateTime; end?: EventDateTime };
+  if (!start || !end) return void res.status(400).json({ error: "start and end are required" });
+
+  try {
+    res.json({ conflicts: await findConflicts(deviceId, start, end) });
+  } catch (err) {
+    if (err instanceof BadTimeError) return void res.status(400).json({ error: err.message });
+    if (err instanceof NotSignedInError) return void res.status(401).json({ error: err.message });
+    const e = err as { message?: string; response?: { data?: { error?: { message?: string } } } };
+    console.error("Calendar conflict check failed:", e.response?.data?.error?.message ?? e.message);
+    res.status(502).json({ error: e.response?.data?.error?.message ?? "Couldn't read Google Calendar" });
   }
 });
 

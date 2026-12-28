@@ -2,7 +2,7 @@ import Constants from "expo-constants";
 import * as Linking from "expo-linking";
 import * as WebBrowser from "expo-web-browser";
 import { getDeviceId } from "./device";
-import type { CalendarEvent, ExtractResponse } from "./types";
+import type { CalendarEvent, EventDateTime, ExtractResponse } from "./types";
 
 /**
  * Where the Flyr server lives.
@@ -98,4 +98,28 @@ export function createCalendarEvent(event: CalendarEvent) {
     method: "POST",
     body: JSON.stringify({ event }),
   });
+}
+
+/** An existing event in the user's calendar that overlaps the one being reviewed. */
+export interface Conflict {
+  summary: string;
+  /** RFC 3339 dateTime for timed events, YYYY-MM-DD for all-day ones */
+  start: string;
+  /** dateTime for timed events; for all-day ones the day AFTER the last day */
+  end: string;
+  allDay: boolean;
+}
+
+/**
+ * Events already in the user's primary Google Calendar that overlap start-end
+ * (same shape as fromForm gives). All-day dates are this phone's local days,
+ * so we send the device time zone along for the server to find local midnight.
+ */
+export async function checkConflicts(start: EventDateTime, end: EventDateTime): Promise<Conflict[]> {
+  const withTz = (t: EventDateTime) => (t.date && !t.timeZone ? { ...t, timeZone: deviceTimeZone() } : t);
+  const { conflicts } = await call<{ conflicts: Conflict[] }>("/calendar/conflicts", {
+    method: "POST",
+    body: JSON.stringify({ start: withTz(start), end: withTz(end) }),
+  });
+  return conflicts;
 }

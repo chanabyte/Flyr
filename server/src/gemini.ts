@@ -73,7 +73,7 @@ async function withRetry<T>(fn: () => Promise<T>, attempts = 3): Promise<T> {
       const e = err as { status?: number; name?: string; message?: string };
       const timedOut = /timeout|abort|interrupt/i.test(e.name ?? "");
       // A daily quota won't come back in a few seconds, so don't burn time retrying it
-      const dailyQuota = e.status === 429 && /per day/i.test(e.message ?? "");
+      const dailyQuota = e.status === 429 && /per ?day/i.test(e.message ?? "");
       const retryable = (e.status === 503 || e.status === 429 || timedOut) && !dailyQuota;
       if (!retryable || i >= attempts - 1) throw err;
       const delay = 1000 * 2 ** i;

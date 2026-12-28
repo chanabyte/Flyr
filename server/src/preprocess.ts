@@ -29,7 +29,7 @@ export async function preprocessForOcr(input: Buffer): Promise<Buffer> {
   // steps below would amplify them. Smooth them out first, and skip sharpening.
   const upscaled = scale > 1.5;
   let resized = sharp(upright.data).resize(width, height, { kernel: "lanczos3" }).grayscale();
-  if (upscaled) resized = resized.median(5).blur(1);
+  if (upscaled && Math.min(width, height) >= 5) resized = resized.median(5).blur(1);
   let gray = await resized.toBuffer();
 
   // Mean brightness 0-255. Below the midpoint means the background is dark.

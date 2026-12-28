@@ -99,7 +99,7 @@ describe("preprocessForOcr", () => {
 
   // Known bug: an image whose upscaled side is < 5px makes median(5) throw
   // "rank: window too large" (src/preprocess.ts, the median(5) step).
-  test("a 1x1 or 1px-wide image does not crash", { todo: "median(5) fails on images under 5px after upscaling" }, async () => {
+  test("a 1x1 or 1px-wide image does not crash", async () => {
     for (const [width, height] of [[1, 1], [1, 100]]) {
       const input = await sharp({ create: { width, height, channels: 3, background: "#fff" } }).png().toBuffer();
       await preprocessForOcr(input);

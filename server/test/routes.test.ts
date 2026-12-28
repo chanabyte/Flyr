@@ -234,7 +234,7 @@ describe("POST /calendar/events", () => {
 
   // Known bug: Express 5 leaves req.body undefined without a JSON content-type,
   // so `(req.body as ...).event` in src/google/routes.ts throws and Express answers 500.
-  test("400 (not 500) when the request has no JSON body at all", { todo: "routes.ts reads req.body.event without a guard" }, async () => {
+  test("400 (not 500) when the request has no JSON body at all", async () => {
     const res = await fetch(base + "/calendar/events", { method: "POST", headers: { "x-device-id": randomUUID() } });
     assert.equal(res.status, 400);
   });

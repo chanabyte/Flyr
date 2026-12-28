@@ -67,7 +67,7 @@ googleRouter.post("/calendar/events", async (req, res) => {
   const deviceId = deviceIdOf(req);
   if (!deviceId) return void res.status(400).json({ error: "Missing device ID" });
 
-  const event = (req.body as { event?: CalendarEvent }).event;
+  const event = (req.body as { event?: CalendarEvent } | undefined)?.event;
   if (!event?.summary || !event.start || !event.end) {
     return void res.status(400).json({ error: "event with summary, start and end is required" });
   }

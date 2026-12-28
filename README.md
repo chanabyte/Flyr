@@ -99,6 +99,43 @@ PUBLIC_URL=https://<your-domain>.ngrok-free.app
 Restart `npm run dev`. It prints the redirect URI it uses, which must match the one in step 2 exactly.
 Saved sign-ins go in `server/data/tokens.json` (gitignored; it contains refresh tokens).
 
+## Install on Android (APK)
+
+The app builds in Expo's cloud with EAS (`mobile/eas.json`). The `preview` profile makes an installable `.apk`.
+
+```sh
+npm install -g eas-cli
+cd mobile
+eas login                                  # free Expo account
+eas init                                   # first time only: adds extra.eas.projectId to app.json (commit it)
+eas build -p android --profile preview     # accept the generated keystore
+```
+
+Open the download link on your phone and allow installing from unknown sources.
+The server URL is built into the APK from `EXPO_PUBLIC_API_URL` in `eas.json` (`mobile/.env` is not
+uploaded), so change it there and rebuild when the server moves. Sign-in returns to `flyr://auth`.
+
+## Deploy the server (Render)
+
+`render.yaml` describes a Docker web service (`server/Dockerfile`) with a 1 GB disk at `/data` for saved
+sign-ins. The Tesseract model is baked into the image.
+
+1. Push to GitHub. On render.com: **New > Blueprint**, pick the repo.
+2. Enter `GEMINI_API_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (PUBLIC_URL can be a placeholder). Apply.
+3. When it's live, set `PUBLIC_URL` to the service URL (e.g. `https://flyr-server.onrender.com`, no trailing slash).
+4. Google Cloud Console > Credentials > your OAuth client: add `https://<service>.onrender.com/auth/google/callback`.
+5. Check `https://<service>.onrender.com/health` shows `"googleConfigured": true`.
+6. Set `EXPO_PUBLIC_API_URL` in `mobile/eas.json` (and `mobile/.env`) to the Render URL and rebuild the APK.
+
+Server environment variables (see `server/.env.example`):
+- `DATA_DIR`: where `tokens.json` lives (default `server/data`; `/data` on Render)
+- `TOKEN_ENCRYPTION_KEY`: optional, encrypts saved sign-ins (`openssl rand -hex 32`). Losing it signs everyone out.
+- `TESSDATA_DIR`: where the OCR model is cached (set in the Docker image)
+
+The free Render plan has no persistent disk (remove the `disk:` block and set `plan: free`): sign-ins are lost on
+every restart and the server sleeps after ~15 idle minutes. Railway and Fly.io work with the same Dockerfile and a
+volume at `/data`.
+
 ## Project layout
 
 ```
@@ -106,15 +143,17 @@ mobile/src/
   app/              screens (Expo Router: every file is a route)
     _layout.tsx     navigation stack
     index.tsx       capture screen
-    review.tsx      edit + add to calendar
+    review.tsx      edit + add to calendar, overlap warning
+    history.tsx     past scans (stored on the phone)
     auth.tsx        landing spot for the deep link back from Google sign-in
-  components/       Button, DateTimeField (native date/time pickers)
+  components/       Button, DateTimeField (native date/time pickers), ConflictNotice
   lib/
-    api.ts          calls the server (extract, sign-in, create event)
+    api.ts          calls the server (extract, sign-in, create event, conflicts)
     device.ts       random per-install ID kept in secure storage
     calendar.ts     prefilled Google Calendar link (fallback)
     event.ts        CalendarEvent <-> editable form
     eventStore.ts   passes the result between screens
+    history.ts      scan history (AsyncStorage, newest 50)
     types.ts        CalendarEvent etc. (keep in sync with server/src/types.ts)
 
 server/src/
@@ -124,10 +163,12 @@ server/src/
   gemini.ts         prompt + schema: raw text -> Calendar API event
   types.ts          CalendarEvent, ExtractRequest, ExtractResponse
   google/
-    routes.ts       /auth/status, /auth/google/start, /auth/google/callback, /auth/signout, /calendar/events
+    routes.ts       /auth/status, /auth/google/start, /auth/google/callback, /auth/signout,
+                    /calendar/events, /calendar/conflicts
     auth.ts         OAuth sign-in flow, token refresh
-    calendar.ts     Calendar API events.insert
-    tokenStore.ts   saved sign-ins (server/data/tokens.json)
+    calendar.ts     Calendar API events.insert + overlap lookup (events.list)
+    tokenStore.ts   saved sign-ins (DATA_DIR/tokens.json, optionally encrypted)
+server/Dockerfile, render.yaml   deployment
 ```
 
 ## Checks
@@ -139,6 +180,6 @@ cd server && npm run typecheck
 
 ## Ideas for later
 
-- Host the server (Render / Railway / Fly.io) so it works away from your Wi-Fi, and drop the tunnel
+- Multiple events per flyer
 - Pick which calendar to add to (not just the primary one)
-- Multiple events per flyer, history of scanned flyers
+- Google OAuth verification (removes the 7-day sign-in expiry and the 100 test-user limit)

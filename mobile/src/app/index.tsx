@@ -5,6 +5,7 @@ import { router } from "expo-router";
 import { Button } from "@/components/Button";
 import { extractEvent } from "@/lib/api";
 import { eventStore } from "@/lib/eventStore";
+import { history } from "@/lib/history";
 
 const pickerOptions: ImagePicker.ImagePickerOptions = {
   mediaTypes: ["images"],
@@ -25,7 +26,9 @@ export default function CaptureScreen() {
     setLoading(true);
     try {
       const result = await extractEvent(asset.base64);
-      eventStore.set(result);
+      // Saving to history is best-effort: a storage failure shouldn't block reviewing the event
+      const historyId = await history.add(result).catch(() => null);
+      eventStore.set(result, historyId);
       router.push("/review");
     } catch (err) {
       Alert.alert("Couldn't find an event", err instanceof Error ? err.message : String(err));
